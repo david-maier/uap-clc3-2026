@@ -14,7 +14,6 @@ param appInsightsName string
 param foundryAccountName string
 param foundryProjectName string
 param functionPrincipalId string
-param containerAppPrincipalId string
 
 var roles = {
   storageBlobDataOwner: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', 'b7e6dc6d-f1e8-4753-8033-0f276bb0955b')
@@ -83,31 +82,6 @@ resource raFuncAppInsights 'Microsoft.Authorization/roleAssignments@2022-04-01' 
   properties: {
     roleDefinitionId: roles.monitoringMetricsPublisher
     principalId: functionPrincipalId
-    principalType: 'ServicePrincipal'
-  }
-}
-
-// Container app identity -> Storage Blob Data Contributor (image uploads)
-resource raCappStorage 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
-  name: guid(storage.id, containerAppPrincipalId, roles.storageBlobDataContributor)
-  scope: storage
-  properties: {
-    roleDefinitionId: roles.storageBlobDataContributor
-    principalId: containerAppPrincipalId
-    principalType: 'ServicePrincipal'
-  }
-}
-
-// Container APP identity -> AcrPull on the registry. NOTE: currently NOT used for
-// pulls — Express environments do not support managed-identity registry auth, so
-// containerapp.bicep configures the app with the ACR admin credentials instead.
-// Kept so a switch back to identity-based pulls on standard environments is trivial.
-resource raCappAcr 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
-  name: guid(acr.id, containerAppPrincipalId, roles.acrPull)
-  scope: acr
-  properties: {
-    roleDefinitionId: roles.acrPull
-    principalId: containerAppPrincipalId
     principalType: 'ServicePrincipal'
   }
 }

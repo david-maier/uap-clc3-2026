@@ -12,8 +12,9 @@ Two protections against accidental cost/abuse:
   - uploads are size-limited (MAX_UPLOAD_BYTES, default 10 MB) and read in
     bounded chunks — the container only has 0.5 GiB of memory.
 
-Authentication to Storage is via the container app's system-assigned managed
-identity (DefaultAzureCredential) — no keys in code or config.
+Authentication to Storage: STORAGE_CONNECTION_STRING (ACA secret) when set —
+Express environments (e.g. Azure for Students) do not support managed identities
+on container apps. Otherwise DefaultAzureCredential (managed identity / az login).
 
 Local run:
     pip install -r requirements.txt
@@ -32,6 +33,7 @@ from fastapi import FastAPI, File, Form, Header, HTTPException, UploadFile
 from fastapi.responses import HTMLResponse, JSONResponse
 
 STORAGE_ACCOUNT_NAME = os.getenv("STORAGE_ACCOUNT_NAME", "")
+STORAGE_CONNECTION_STRING = os.getenv("STORAGE_CONNECTION_STRING", "")
 CONTAINER_NAME = os.getenv("CONTAINER_NAME", "imageanalysis")
 UPLOAD_TOKEN = os.getenv("UPLOAD_TOKEN", "")
 MAX_UPLOAD_BYTES = int(os.getenv("MAX_UPLOAD_BYTES", str(10 * 1024 * 1024)))  # 10 MB
@@ -46,6 +48,8 @@ def check_token(x_upload_token: str | None) -> None:
 
 
 def get_blob_service_client() -> BlobServiceClient:
+    if STORAGE_CONNECTION_STRING:
+        return BlobServiceClient.from_connection_string(STORAGE_CONNECTION_STRING)
     if not STORAGE_ACCOUNT_NAME:
         raise RuntimeError("STORAGE_ACCOUNT_NAME environment variable is not set")
     account_url = f"https://{STORAGE_ACCOUNT_NAME}.blob.core.windows.net"

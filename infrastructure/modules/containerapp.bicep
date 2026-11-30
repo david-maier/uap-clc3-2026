@@ -26,6 +26,12 @@ var environmentName = 'cae-${nameSuffix}'
 var acrName = 'acr${nameSuffix}'
 var appName = 'ca-upload-${nameSuffix}'
 
+// the app has no managed identity (Express environments reject it), so blob
+// uploads authenticate with the storage connection string (kept as an ACA secret)
+resource storageAccount 'Microsoft.Storage/storageAccounts@2025-06-01' existing = {
+  name: storageAccountName
+}
+
 resource acr 'Microsoft.ContainerRegistry/registries@2025-11-01' = {
   name: acrName
   location: location
@@ -64,9 +70,8 @@ resource app 'Microsoft.App/containerApps@2025-07-01' = {
   name: appName
   location: containerAppLocation
   tags: tags
-  identity: {
-    type: 'SystemAssigned' // used by the app code (DefaultAzureCredential) for blob uploads
-  }
+  // NOTE: no app-level `identity` either. Express environments reject it with
+  // ExpressSystemAssignedIdentityNotSupported -> Storage via connection string.
   properties: {
     environmentId: environment.id
     configuration: {
@@ -83,6 +88,10 @@ resource app 'Microsoft.App/containerApps@2025-07-01' = {
         {
           name: 'acr-password'
           value: acr.listCredentials().passwords[0].value
+        }
+        {
+          name: 'storage-connection-string'
+          value: 'DefaultEndpointsProtocol=https;AccountName=${storageAccount.name};AccountKey=${storageAccount.listKeys().keys[0].value};EndpointSuffix=${az.environment().suffixes.storage}'
         }
       ]
       registries: [
@@ -124,6 +133,10 @@ resource app 'Microsoft.App/containerApps@2025-07-01' = {
               name: 'UPLOAD_TOKEN'
               secretRef: 'upload-token'
             }
+            {
+              name: 'STORAGE_CONNECTION_STRING'
+              secretRef: 'storage-connection-string'
+            }
           ]
         }
       ]
@@ -137,7 +150,6 @@ resource app 'Microsoft.App/containerApps@2025-07-01' = {
 
 output name string = app.name
 output fqdn string = app.properties.configuration.ingress.fqdn
-output principalId string = app.identity.principalId
 output acrId string = acr.id
 output acrName string = acr.name
 output acrLoginServer string = acr.properties.loginServer

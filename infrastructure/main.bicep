@@ -179,7 +179,6 @@ module rbac 'modules/rbac.bicep' = {
     foundryAccountName: foundry.outputs.accountName
     foundryProjectName: foundry.outputs.projectName
     functionPrincipalId: functionApp.outputs.principalId
-    containerAppPrincipalId: containerApp.outputs.principalId
   }
 }
 
