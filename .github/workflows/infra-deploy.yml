@@ -9,6 +9,8 @@
 #   Secret   AZURE_CLI_TOKENS     base64 tar of the student's ~/.azure token store
 #   Secret   UPLOAD_TOKEN         optional — keeps the upload token stable across redeploys
 #   Variable AZURE_SUBSCRIPTION_ID, AZURE_TENANT_ID, RESOURCE_GROUP, LOCATION, DEPLOYMENT_NAME
+#   Variable CONTAINERAPP_LOCATION optional — region for the Container Apps
+#                                  environment + app (default: LOCATION)
 #
 # The resource names in the deployment outputs (function app, storage, ACR,
 # container app, image container) are NOT written to repo variables by CI —
@@ -61,6 +63,9 @@ jobs:
         run: |
           az account set --subscription "$(az account show --query id -o tsv)"
           PARAMS=(rgName="${{ vars.RESOURCE_GROUP }}" location="${{ vars.LOCATION }}")
+          if [ -n "${{ vars.CONTAINERAPP_LOCATION }}" ]; then
+            PARAMS+=(containerAppLocation="${{ vars.CONTAINERAPP_LOCATION }}")
+          fi
           if [ -n "${{ steps.image.outputs.image }}" ]; then
             PARAMS+=(uploadAppImage="${{ steps.image.outputs.image }}")
           fi

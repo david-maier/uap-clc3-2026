@@ -4,6 +4,9 @@
 // pushes the real image to the ACR and updates the app.
 
 param location string
+
+@description('Region of the managed environment + app (may differ from \'location\' when the subscription has no ACA environment quota there).')
+param containerAppLocation string = location
 param nameSuffix string
 param tags object
 param workspaceCustomerId string
@@ -38,7 +41,7 @@ resource acr 'Microsoft.ContainerRegistry/registries@2025-11-01' = {
 
 resource environment 'Microsoft.App/managedEnvironments@2025-07-01' = {
   name: environmentName
-  location: location
+  location: containerAppLocation
   tags: tags
   // NOTE: no environment-level `identity` on purpose. Express environments
   // (e.g. Azure for Students) reject it with
@@ -59,7 +62,7 @@ resource environment 'Microsoft.App/managedEnvironments@2025-07-01' = {
 
 resource app 'Microsoft.App/containerApps@2025-07-01' = {
   name: appName
-  location: location
+  location: containerAppLocation
   tags: tags
   identity: {
     type: 'SystemAssigned' // used by the app code (DefaultAzureCredential) for blob uploads

@@ -32,6 +32,9 @@ param rgName string
 @description('Azure region for ALL resources. Take this from scripts/preflight.sh output (RECOMMENDED LOCATION).')
 param location string
 
+@description('Region for the Container Apps environment + upload app only. Defaults to \'location\'; override when the subscription cannot create a Container Apps environment there (MaxNumberOfEnvironmentsInSubExceeded), e.g. norwayeast.')
+param containerAppLocation string = location
+
 @description('Vision model deployed into the Foundry project.')
 param modelName string = 'gpt-5-mini'
 
@@ -150,6 +153,7 @@ module containerApp 'modules/containerapp.bicep' = {
   dependsOn: [rg]
   params: {
     location: location
+    containerAppLocation: containerAppLocation
     nameSuffix: nameSuffix
     tags: tags
     workspaceCustomerId: monitoring.outputs.workspaceCustomerId
